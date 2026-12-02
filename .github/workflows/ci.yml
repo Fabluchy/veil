@@ -82,7 +82,23 @@ jobs:
           # so the parsing path is unreachable in the deployed contract. Patching
           # forward pulls time-macros, which raises the MSRV to Rust 1.88 and
           # breaks the pinned 1.85 reproducible build.
-          ignore: RUSTSEC-2026-0009
+          #
+          # RUSTSEC-2026-0620 (curve25519-dalek 4.1.3, wrong scalar multiplication
+          # in the AVX-512 backend): the crate is only in this lockfile through
+          # soroban-env-host (soroban-sdk's `testutils` host, which also pulls it
+          # via ed25519-dalek), so it is not in the wasm32 contract artifacts we
+          # deploy. In 4.x that backend also needs a nightly toolchain plus a
+          # runtime CPU with avx512ifma + avx512vl; CI builds on stable for
+          # wasm32. The fix (>= 5.1.0) only exists on a major version that needs
+          # a soroban-env-host bump.
+          #
+          # RUSTSEC-2026-0387 (crypto-bigint 0.5.5, secret-dependent branches in
+          # supposedly constant-time ops): reachable only as
+          # crypto-bigint <- elliptic-curve <- soroban-env-host, i.e. the same
+          # host/test-only tree as above. The patched 0.7.6 is a major bump that
+          # elliptic-curve 0.13 does not accept; there is no 0.5.x fix, so it
+          # has to move with soroban-env-host.
+          ignore: RUSTSEC-2026-0009,RUSTSEC-2026-0620,RUSTSEC-2026-0387
 
   contracts:
     name: Rust contracts — build & test
